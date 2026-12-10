@@ -27,7 +27,7 @@ jobs:
       # GH_AUTOMATIONS_PRIVATE_KEY, with this repository in the app's installation scope.
       - name: Mint app token
         id: app-token
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           # The numeric App ID is a valid issuer too; client-id is the non-deprecated input name.
           client-id: ${{ vars.GH_AUTOMATIONS_APP_ID }}
@@ -39,7 +39,7 @@ jobs:
       # `uv.lock`) and `CHANGELOG.md` from the Conventional Commits merged into main.
       # Merging that pull request creates the git tag and the GitHub release; the tag then
       # triggers `pipeline.yml`, which builds, publishes and deploys.
-      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+      - uses: googleapis/release-please-action@668c1de704f17c706ec89857d41bc761a4835d9a # v5.0.2
         with:
           token: ${{ steps.app-token.outputs.token }}
           config-file: release-please-config.json
