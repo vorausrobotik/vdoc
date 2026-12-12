@@ -62,9 +62,11 @@ jobs:
           env:
             url: https://pypi.org/p/vdoc
 
-    # Builds and pushes the image and publishes its build-info. `vpu` derives the repository, the
-    # image tag (the git tag) and the build name from `.vpu.yml` and the tag build, and requires
-    # `vpu jf init`, the push and `vpu jf build-publish` to run in the same job.
+    # Builds the image from the wheel and pushes it to Artifact Keeper `cloud` (artifacts.voraus.cloud),
+    # straight into `docker-prod-public-cloud-local` (D81), tagged with the git tag alone. GitHub
+    # Actions logs in with its OIDC token; there is no stored secret. Docker is the one format where a
+    # second push of a tag replaces the release, so a rerun of a tag build pushes nothing if the tag
+    # exists. The check reads the virtual `docker`, which also holds the releases copied from OnPrem.
     release-image:
       if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags')
       needs:
@@ -74,35 +76,16 @@ jobs:
       runs-on: ubuntu-latest
       permissions:
         contents: read
-        id-token: write # JFrog OIDC
+        id-token: write # Artifact Keeper OIDC
       env:
-        VPU_ARTIFACTORY__MATURITY: production
-        VPU_DOCKER_IMAGE_NAME: vdoc
+        REGISTRY: artifacts.voraus.cloud
+        REPOSITORY: docker-prod-public-cloud-local
+        IMAGE: vdoc
+        VERSION: ${{ github.ref_name }}
       steps:
         - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
           with:
-            fetch-depth: 0 # `vpu jf build-publish` records the git revision
             persist-credentials: false
-
-        - name: Read the platform URL from `.vpu.yml`
-          run: |
-            echo "JF_URL=$(sed -n 's/^  url: //p' .vpu.yml)" >> "$GITHUB_ENV"
-
-        - uses: jfrog/setup-jfrog-cli@1a84ddcff2d475751d8392ef6d7ecb478a7cfe53 # v5.3.1
-          id: jfrog
-          with:
-            # The action's default CLI lacks subcommands `vpu` uses.
-            version: 2.128.0
-            oidc-provider-name: voraus-github-organization
-            disable-auto-build-publish: "true"
-
-        # A tag build never restores a cache, so a poisoned cache from main cannot reach a release.
-        - uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e # v10.3.2
-          with:
-            enable-cache: false
-
-        - name: Install VPU
-          run: uv sync --locked --only-group ci
 
         - name: Download python artifacts
           uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -110,24 +93,39 @@ jobs:
             name: dist
             path: dist
 
-        - name: Initialize the JFrog CLI
-          id: jf-init
+        # Exchanges the workflow's OIDC token for an Artifact Keeper token that is valid for 15 minutes.
+        - name: Log in to Artifact Keeper
+          run: |
+            id_token=$(printf 'Authorization: Bearer %s\n' "$ACTIONS_ID_TOKEN_REQUEST_TOKEN" |
+              curl -fsS -H @- "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=artifact-keeper" | jq -r .value)
+            response=$(printf 'Authorization: Bearer %s\n' "$id_token" |
+              curl -fsS -X POST -H @- "https://${REGISTRY}/api/v1/auth/ci/token")
+            echo "::add-mask::$(jq -r .access_token <<<"$response")"
+            jq -r .access_token <<<"$response" |
+              docker login "$REGISTRY" --username "$(jq -r .username <<<"$response")" --password-stdin
+
+        - name: Check that the tag is free
+          id: tag
+          run: |
+            if lookup=$(docker manifest inspect "${REGISTRY}/docker/${IMAGE}:${VERSION}" 2>&1 >/dev/null); then
+              echo "::notice::${IMAGE}:${VERSION} already exists, pushing nothing"
+              echo "free=false" >> "$GITHUB_OUTPUT"
+            elif [[ "$lookup" == "no such manifest"* ]]; then
+              echo "free=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "::error::Cannot look up ${IMAGE}:${VERSION}: ${lookup}"
+              exit 1
+            fi
+
+        # No attestation, so that the tag stays a single manifest.
+        - name: Build and push the image
+          if: steps.tag.outputs.free == 'true'
           env:
-            JF_ACCESS_TOKEN: ${{ steps.jfrog.outputs.oidc-token }}
-            # The token's user, which `vpu` logs the docker client in with
-            JF_USER: ${{ steps.jfrog.outputs.oidc-user }}
-          run: uv run --no-sync vpu jf init
-
-        - name: Build the image
-          run: uv run --no-sync vpu docker build --target wheel
-
-        - name: Push the image
-          run: uv run --no-sync vpu docker push
-
-        # Also after a failure, so an image that was pushed is never missing from a build-info.
-        - name: Publish the build-info
-          if: ${{ always() && steps.jf-init.conclusion == 'success' }}
-          run: uv run --no-sync vpu jf build-publish
+            BUILDX_NO_DEFAULT_ATTESTATIONS: "1"
+          run: |
+            ref="${REGISTRY}/${REPOSITORY}/${IMAGE}:${VERSION}"
+            docker build --target wheel -t "$ref" .
+            docker push "$ref"
 
     # The Pages artifact is built and uploaded by `build.yml`, which is where the site knows
     # the URL it is served from. Nothing is left to do here but deploy that artifact.
@@ -169,7 +167,7 @@ jobs:
         DOKPLOY_URL: ${{ vars.DOKPLOY_URL }}
         DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
         DOKPLOY_APPLICATION_ID: ${{ vars.DOKPLOY_APPLICATION_ID }}
-        IMAGE: voraus.jfrog.io/docker/vdoc:${{ github.ref_name }}
+        IMAGE: artifacts.voraus.cloud/docker/vdoc:${{ github.ref_name }}
       steps:
         # The registry fields are empty because the image is public. The call replaces all of
         # them, so leaving them out would not keep an earlier value either.

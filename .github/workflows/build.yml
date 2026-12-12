@@ -99,7 +99,7 @@ jobs:
           path: docs/build
 
   # Checks that the image builds from the wheel above. The release pipeline builds and pushes it
-  # again with `vpu`, which needs the Artifactory credentials only a tag build gets.
+  # again, with the Artifact Keeper login only a tag build gets.
   build-docker:
     needs:
       - build-python
