@@ -2,8 +2,7 @@
 # - `source` builds vdoc from the checkout. Dokploy builds it with "Docker Build Stage"
 #   set to `source`, and so does `docker build --target source .`.
 # - `wheel` installs the wheel CI built into `dist/`, so the image ships exactly the
-#   published package. It is the last stage and so the default, because
-#   `vpu docker build` cannot pass `--target` before voraus-pipeline-utils 1.0.
+#   published package. It is the last stage and so the default.
 # Both install the dependencies at the versions pinned in `uv.lock`.
 
 FROM python:3.14-alpine@sha256:f6a589d43c42b9e7f7dc67a12d37132491f362859a5d750607710cc56da3bc72 AS python

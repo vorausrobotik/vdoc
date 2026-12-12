@@ -30,7 +30,7 @@ export const RunOptions = () => {
       value: 'docker',
       label: 'Docker',
       description: 'Mounts directories for the uploads and the database, so they outlive the container.',
-      command: `docker run -p 8080:8080 -e VDOC_API_USERNAME=me -e VDOC_API_PASSWORD=change-me -v ./vdoc-docs:/srv/vdoc/docs/ -v ./vdoc-data:/srv/vdoc/data/ voraus.jfrog.io/docker/vdoc:${version}`,
+      command: `docker run -p 8080:8080 -e VDOC_API_USERNAME=me -e VDOC_API_PASSWORD=change-me -v ./vdoc-docs:/srv/vdoc/docs/ -v ./vdoc-data:/srv/vdoc/data/ artifacts.voraus.cloud/docker/vdoc:${version}`,
     },
   ]
   return (
