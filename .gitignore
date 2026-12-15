@@ -23,7 +23,6 @@ vdoc.yaml
 **/build/**/*
 node_modules/
 dist/
-.jfrog/
 *.class
 *.py[cod]
 __pycache__/
