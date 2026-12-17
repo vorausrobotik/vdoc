@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.32.0](https://github.com/vorausrobotik/vdoc/compare/0.31.2...0.32.0) (2026-12-17)
+
+
+### Features
+
+* **llms.txt:** Describe each project with its description ([24a0564](https://github.com/vorausrobotik/vdoc/commit/24a0564f0492f28080d2c185f3901edb12f81c4c))
+
+
+### Build System
+
+* **deps:** Lock file maintenance ([da97782](https://github.com/vorausrobotik/vdoc/commit/da9778288ac440fad7fda328fd6d93f05b4e7146))
+* **deps:** Update dependency jsdom to v31 ([#437](https://github.com/vorausrobotik/vdoc/issues/437)) ([3bfa5ca](https://github.com/vorausrobotik/vdoc/commit/3bfa5cae15033b3bcb61f9c577c1a5d063a15f78))
+* **deps:** Update dockerfile dependencies ([#430](https://github.com/vorausrobotik/vdoc/issues/430)) ([57c08f1](https://github.com/vorausrobotik/vdoc/commit/57c08f137ec574dde20e618078db5c85bb2f8203))
+* **deps:** Update github-actions dependencies ([20fda61](https://github.com/vorausrobotik/vdoc/commit/20fda61d1c1c3deb0851d8f3d22d1e568bb457de))
+* **deps:** Update github-actions dependencies ([#438](https://github.com/vorausrobotik/vdoc/issues/438)) ([881f8d3](https://github.com/vorausrobotik/vdoc/commit/881f8d36d3c22a2a749f48ae27c4de8d3921479e))
+
+
+### Continuous Integration
+
+* **release:** Publish the image to Artifact Keeper ([#439](https://github.com/vorausrobotik/vdoc/issues/439)) ([69eb1b0](https://github.com/vorausrobotik/vdoc/commit/69eb1b070f9a1dbdba6f76bfcef7178bff84c822))
+
 ## [0.31.2](https://github.com/vorausrobotik/vdoc/compare/0.31.1...0.31.2) (2026-10-08)
 
 
